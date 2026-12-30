@@ -5129,7 +5129,7 @@ window.World = (function(){
     const dressM=new THREE.MeshLambertMaterial({color:IVORY,emissive:0x0b0b0a,side:THREE.DoubleSide});
     const dressM2=new THREE.MeshLambertMaterial({color:0xc0bab0,emissive:0x090909,side:THREE.DoubleSide});
     const skinM=new THREE.MeshLambertMaterial({color:0x9a7a62,emissive:0x0a0806});
-    const veilM=new THREE.MeshLambertMaterial({color:0xe6e0d4,transparent:true,opacity:0.40,
+    const veilM=new THREE.MeshLambertMaterial({color:0xe6e0d4,transparent:true,opacity:0.34,
       side:THREE.DoubleSide,depthWrite:false});
 
     // ١. التنّورة: من الوسط (٠.٩٥) للأرض، قطر ٠.٩ عند الأرض
@@ -5183,12 +5183,12 @@ window.World = (function(){
     const veilTop=new THREE.Mesh(new THREE.ConeGeometry(0.145,0.30,16,1,true),veilM);
     veilTop.position.set(0,1.60,0); g.add(veilTop);
     // ٥ شرائح قماش رأسية، بتوسع لتحت
-    for(let i=0;i<5;i++){
-      const w=0.13+i*0.015;
-      const strip=new THREE.Mesh(new THREE.PlaneGeometry(w,0.82),veilM);
-      const ang=(i-2)*0.20;
-      strip.position.set(Math.sin(ang)*0.17,1.19,-0.15-Math.abs(i-2)*0.012);
-      strip.rotation.y=ang; strip.rotation.x=0.06;
+    for(let i=0;i<7;i++){
+      const w=0.075+i*0.006;
+      const strip=new THREE.Mesh(new THREE.PlaneGeometry(w,0.84),veilM);
+      const ang=(i-3)*0.15;
+      strip.position.set(Math.sin(ang)*0.19,1.18,-0.15-Math.abs(i-3)*0.008);
+      strip.rotation.y=ang; strip.rotation.x=0.05;
       g.add(strip);
     }
 
@@ -5356,7 +5356,7 @@ window.World = (function(){
   /* ---------- مؤقتات ---------- */
   let offerTimer=0, whisperTimer=8, clockT=0, flickerT=0;
   let offerActive=false, offerCooldown=0;
-  let chaseOn=false, chaseBride=null;
+  let chaseOn=false, chaseBride=null, follower=null, followerOn=false;
   let lookBackCheck=false, lookBackArmed=false;
   let pendingTimeouts=[];
 
@@ -5587,19 +5587,13 @@ window.World = (function(){
     if(n===1){
       S.step='tray';
       chapterCard('الفصل الأول','الشيفت',function(){
+        setObjective('خد صينية من المطبخ');
         A.say('mgr_welcome',function(){
           setTimeout(function(){
             A.say('mgr_name_q',function(){
-              setTimeout(function(){
-                A.say('mgr_name_ok',function(){
-                  setTimeout(function(){
-                    A.say('mgr_task1');
-                    setObjective('خد صينية من المطبخ');
-                  },500);
-                });
-              },500);
+              setTimeout(function(){ A.say('mgr_task1'); },400);
             });
-          },500);
+          },400);
         });
         setTimeout(function(){ showSubtitle({who:'',text:'WASD حركة · الماوس نظر · Shift جري · E استخدم · Q اعتذر · Esc وقفة'},6000); },16000);
       });
@@ -5610,6 +5604,11 @@ window.World = (function(){
 
     if(n===2){
       S.step='tapes';
+      if(!follower&&world&&world.makePerson){
+        follower=world.makePerson(0x1e2228);
+        follower.position.set(-3.0,0,1.0);
+        followerOn=true;
+      }
       chapterCard('الفصل الثاني','الضيوف',function(){
         A.say('mgr_ch2');
         setTimeout(function(){ setObjective('دوّر على الشرايط (٠/٣)'); },3200);
@@ -5707,6 +5706,7 @@ window.World = (function(){
     if(t.kind==='tray'){
       S.hasTray=true; t.enabled=false;
       A.sfx('plate_stack',{vol:0.5});
+      if(S.chapter===1) A.say('mgr_name_ok');
       setObjective('وزّع ٣ طرابيز ('+S.served+'/3)');
       showSubtitle({who:'',text:'شلت الصينية. لف على الطرابيز.'},2600);
     }
@@ -6140,10 +6140,24 @@ window.World = (function(){
       // همس الضيوف
       whisperTimer-=dt;
       if(whisperTimer<=0&&!A.isSpeaking()){
-        whisperTimer=14+Math.random()*16;
+        whisperTimer=8+Math.random()*6;
         A.sfx('whispers',{vol:0.30,rate:0.9+Math.random()*0.2});
         const lines=['g1','g2','g3','g4','g5'];
         showSubtitle({who:'ضيف',text:window.DIALOG[lines[Math.floor(Math.random()*5)]].text},2600);
+      }
+      // التابع في الفصل ٢
+      if(followerOn&&follower&&S.chapter===2){
+        const dx=P.pos.x-follower.position.x, dz=P.pos.z-follower.position.z;
+        const d=Math.hypot(dx,dz);
+        const fwd=new THREE.Vector3(0,0,-1).applyAxisAngle(new THREE.Vector3(0,1,0),P.yaw);
+        const dot=(dx*fwd.x+dz*fwd.z)/(d||1);
+        const watched=(dot>0.45&&d<13);
+        if(!watched&&d>3.2){
+          const sp=Math.min(1.15,0.55+0.5*Math.min(1,(20-d)/20))*dt;
+          follower.position.x+=dx/d*sp; follower.position.z+=dz/d*sp;
+          follower.position.y=Math.abs(Math.sin(performance.now()*0.006))*0.02;
+          follower.rotation.y=Math.atan2(dx,dz);
+        }
       }
       // رجوع الصينية للمطبخ = الفصل التاني
       if(S.chapter===1&&S.step==='toKitchen'&&P.pos.x<-13.4&&P.pos.z<5.6&&P.pos.z>-9){
