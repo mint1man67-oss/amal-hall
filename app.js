@@ -4211,7 +4211,7 @@ window.VO_MAN={"bride_end": [0.4, 1.84], "bride_final": [2.64, 2.68], "bride_off
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'">'+
       '<text x="'+(w/2)+'" y="'+(h/2+size*0.36)+'" font-family="Cairo,Arial,sans-serif" '+
       'font-size="'+size+'" font-weight="bold" fill="'+(opt.fg||'#f0d9ae')+'" '+
-      'text-anchor="middle" direction="rtl" xml:lang="ar">'+text+'</text></svg>';
+      'text-anchor="middle" direction="rtl" unicode-bidi="bidi-override" xml:lang="ar">'+text+'</text></svg>';
     const img=new Image();
     img.onload=function(){ x.drawImage(img,0,0); t.needsUpdate=true; };
     img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
@@ -4529,6 +4529,7 @@ window.A = (function(){
     onSubtitle(fn){listeners.subtitle=fn;},
     setVolume(v){ volume=v; if(master) master.gain.value=v; },
     get ready(){ return started; },
+    isSpeaking:function(){ return !!voiceSrc; },
     ctx(){ return ctx; }
   };
 })();
@@ -4681,6 +4682,15 @@ window.World = (function(){
     box(13,0.45,3.0,M.wood,0,0.225,-7.5);
     wallCollider(-6.5,-9,-6.5,-6.0);   // حافة الكوشة الغربية
     wallCollider(6.5,-9,6.5,-6.0);
+    // سجادة حمرا على الكوشة
+    plane(11.5,2.6,M.carpet,0,0.455,-7.5,-Math.PI/2);
+    // درجتين سلم قدام الكوشة
+    box(3.4,0.15,0.55,M.wood,0,0.075,-5.75);
+    box(2.6,0.15,0.55,M.wood,0,0.225,-5.35);
+    // خلفية غامقة ورا العروسة
+    const dark=new THREE.Mesh(new THREE.PlaneGeometry(4.2,3.6),
+      new THREE.MeshLambertMaterial({color:0x140f0c,emissive:0x000000}));
+    dark.position.set(0,1.9,-8.70); scene.add(dark);
     // ستارة خلفية
     const back=new THREE.Mesh(new THREE.PlaneGeometry(13,5.2),M.curtain);
     back.position.set(0,2.6,-8.82); scene.add(back);
@@ -4696,9 +4706,9 @@ window.World = (function(){
       m.position.set(x,y,-8.2); scene.add(m);
     }
     // إضاءة الكوشة من الجناب (مش من فوق)
-    const stL=new THREE.PointLight(0xffc98a,0.62,9,2); stL.position.set(-5.2,1.6,-7.2); scene.add(stL); lights.push(stL);
-    const stR=new THREE.PointLight(0xffc98a,0.62,9,2); stR.position.set(5.2,1.6,-7.2); scene.add(stR); lights.push(stR);
-    const stC=new THREE.PointLight(0xffd8a8,0.55,6,2); stC.position.set(0,0.6,-6.6); scene.add(stC); lights.push(stC);
+    const stL=new THREE.PointLight(0xdce8ee,0.75,10,2); stL.position.set(-5.2,1.6,-7.2); scene.add(stL); lights.push(stL);
+    const stR=new THREE.PointLight(0xdce8ee,0.75,10,2); stR.position.set(5.2,1.6,-7.2); scene.add(stR); lights.push(stR);
+    const stC=new THREE.PointLight(0xdce8ee,0.30,6,2); stC.position.set(0,0.6,-6.6); scene.add(stC); lights.push(stC);
     // لافتة
     const signT=TEX.sign('قاعة الأمل',{size:64});
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(4.6,1.15),new THREE.MeshBasicMaterial({map:signT}));
@@ -4730,7 +4740,7 @@ window.World = (function(){
       const bb3=new THREE.Box3().setFromObject(up);
       up.scale.setScalar(0.95/((bb3.max.y-bb3.min.y)||1));
       const b3=new THREE.Box3().setFromObject(up);
-      up.position.set(-7.2,0.42,0.6);
+      up.position.set(-2.6,0.34,3.2);
       up.rotation.set(Math.PI*0.5,0.6,0.3);
       scene.add(up);
     } else {
@@ -4775,7 +4785,7 @@ window.World = (function(){
         scene.add(cl);
         chandeliers.push(cl);
         if(i<3){
-          const L=new THREE.PointLight(0xffb570,2.0,18,2);
+          const L=new THREE.PointLight(0xffc27a,1.55,17,2);
           L.position.set(p[0],3.6,p[1]); scene.add(L); lights.push(L);
         }
         return;
@@ -4803,7 +4813,7 @@ window.World = (function(){
       chandeliers.push(g);
       // ضوء حقيقي لأول نجفتين بس (أداء)
       if(i<3){
-        const L=new THREE.PointLight(0xffb570,2.0,18,2);
+        const L=new THREE.PointLight(0xffc27a,1.55,17,2);
         L.position.set(p[0],3.6,p[1]); scene.add(L); lights.push(L);
       }
     });
@@ -4839,6 +4849,18 @@ window.World = (function(){
     // ضلفتين مدخل
     box(1.25,2.6,0.08,M.wood,-0.65,1.3,9.0);
     box(1.25,2.6,0.08,M.wood,0.65,1.3,9.0);
+    box(2.9,0.16,0.22,M.gold,0,2.68,8.96);      // عتب
+    box(0.16,2.7,0.22,M.gold,-1.42,1.35,8.96);  // قايم شمال
+    box(0.16,2.7,0.22,M.gold,1.42,1.35,8.96);   // قايم يمين
+    const h1=new THREE.Mesh(new THREE.SphereGeometry(0.055,8,6),M.goldLit);
+    h1.position.set(-0.12,1.15,8.93); scene.add(h1);
+    const h2=new THREE.Mesh(new THREE.SphereGeometry(0.055,8,6),M.goldLit);
+    h2.position.set(0.12,1.15,8.93); scene.add(h2);
+    // زجاج في الضلفتين
+    [-0.65,0.65].forEach(function(dx){
+      const gl=new THREE.Mesh(new THREE.PlaneGeometry(0.75,1.2),M.mirror);
+      gl.position.set(dx,1.75,8.94); scene.add(gl);
+    });
     exitDoor={x:0,z:9.0};
     // دهليز الخروج
     plane(4,4,matUV(M.marble,4,4),0,0.002,11,-Math.PI/2);
@@ -4957,9 +4979,15 @@ window.World = (function(){
     const djLight=new THREE.PointLight(0x66ff99,1.6,10,2); djLight.position.set(16.5,2.4,5); scene.add(djLight); lights.push(djLight);
 
     /* ---------- إضاءة عامة ---------- */
-    const amb=new THREE.AmbientLight(0x4a3a2c,1.05); scene.add(amb);
+    const amb=new THREE.AmbientLight(0x2f3a40,0.78); scene.add(amb);
     W.ambient=amb;
-    W.hemi=new THREE.HemisphereLight(0x4a3c2e,0x120d08,0.55); scene.add(W.hemi);
+    W.hemi=new THREE.HemisphereLight(0x2c3844,0x0a0c0e,0.34); scene.add(W.hemi);
+
+    // إضاءة أركان باردة خافتة
+    [[-11.5,-7.5],[11.5,-7.5],[-11.5,7.5],[11.5,7.5]].forEach(function(c){
+      const cl=new THREE.PointLight(0x5e8a92,0.7,16,2);
+      cl.position.set(c[0],3.4,c[1]); scene.add(cl); lights.push(cl);
+    });
 
     /* ============================================================
        العناصر القابلة للاستخدام
@@ -5079,79 +5107,109 @@ window.World = (function(){
   }
 
   /* ---------- العروسة ---------- */
+  // تنّورة بكسر (folds) عشان تبان قماش
+  function pleatedSkirt(rTop,rBot,h,folds){
+    const g=new THREE.CylinderGeometry(rTop,rBot,h,64,1,true);
+    const pos=g.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i), z=pos.getZ(i);
+      const a=Math.atan2(z,x), r=Math.hypot(x,z);
+      const k=1+0.075*Math.cos(folds*a);
+      pos.setX(i,x*k); pos.setZ(i,z*k);
+    }
+    pos.needsUpdate=true; g.computeVertexNormals();
+    return g;
+  }
+
   function makeBride(x,z){
     const g=new THREE.Group();
     g.position.set(x,0.45,z);
-    g.rotation.y=Math.PI;
-    const IVORY=0xe8e0d0;
-    const dressM=new THREE.MeshLambertMaterial({color:0xbdb4a2,emissive:0x080706});
-    const dressM2=new THREE.MeshLambertMaterial({color:0xaba393,emissive:0x070605});
-    const veilM=new THREE.MeshLambertMaterial({color:0xf2ece0,transparent:true,opacity:0.32,
+    g.rotation.y=Math.PI;               // ضهرها للقاعة
+    const IVORY=0xd8d2c6;
+    const dressM=new THREE.MeshLambertMaterial({color:IVORY,emissive:0x0b0b0a,side:THREE.DoubleSide});
+    const dressM2=new THREE.MeshLambertMaterial({color:0xc0bab0,emissive:0x090909,side:THREE.DoubleSide});
+    const skinM=new THREE.MeshLambertMaterial({color:0x9a7a62,emissive:0x0a0806});
+    const veilM=new THREE.MeshLambertMaterial({color:0xe6e0d4,transparent:true,opacity:0.40,
       side:THREE.DoubleSide,depthWrite:false});
-    // ٤ طبقات فستان
-    const tiers=[[0.20,0.34,0.42,1.44],[0.32,0.56,0.40,1.10],[0.48,0.74,0.34,0.76],[0.64,0.92,0.28,0.44]];
-    tiers.forEach(function(t,i){
-      const m=new THREE.Mesh(new THREE.CylinderGeometry(t[0],t[1],t[2],18,1,true),i%2?dressM2:dressM);
-      m.position.y=t[3]; g.add(m);
-    });
-    // ذيل ٢ متر
-    const train=new THREE.Mesh(new THREE.PlaneGeometry(1.7,2.2,4,4),
-      new THREE.MeshLambertMaterial({color:IVORY,side:THREE.DoubleSide,emissive:0x0b0a09}));
-    train.rotation.x=-Math.PI/2; train.rotation.z=0.05;
-    train.position.set(0,0.02,-1.25); g.add(train);
-    // وسط رفيع
-    const waist=new THREE.Mesh(new THREE.CylinderGeometry(0.155,0.20,0.34,16),dressM);
-    waist.position.y=1.60; g.add(waist);
-    // بودي
-    const bodice=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.16,0.36,16),dressM);
-    bodice.position.y=1.86; g.add(bodice);
-    // كتفين واضحين
+
+    // ١. التنّورة: من الوسط (٠.٩٥) للأرض، قطر ٠.٩ عند الأرض
+    const skirt=new THREE.Mesh(pleatedSkirt(0.15,0.45,0.95,8),dressM);
+    skirt.position.y=0.475; g.add(skirt);
+    // طبقة تانية أقصر للعمق
+    const skirt2=new THREE.Mesh(pleatedSkirt(0.17,0.34,0.55,8),dressM2);
+    skirt2.position.y=0.72; g.add(skirt2);
+    // ذيل
+    const train=new THREE.Mesh(new THREE.PlaneGeometry(1.35,1.7,4,4),
+      new THREE.MeshLambertMaterial({color:IVORY,side:THREE.DoubleSide,emissive:0x060505}));
+    train.rotation.x=-Math.PI/2; train.position.set(0,0.015,-0.95); g.add(train);
+
+    // ٢. الجسم من الوسط للكتف: رفيع
+    const torso=new THREE.Mesh(new THREE.CylinderGeometry(0.135,0.155,0.45,18),dressM);
+    torso.position.y=1.175; g.add(torso);
+    // كتفين
     [-1,1].forEach(function(sd){
-      const sh=new THREE.Mesh(new THREE.SphereGeometry(0.105,10,8),dressM);
-      sh.position.set(sd*0.20,2.03,0); sh.scale.set(1.1,0.8,0.9); g.add(sh);
+      const sh=new THREE.Mesh(new THREE.SphereGeometry(0.085,10,8),dressM);
+      sh.position.set(sd*0.175,1.385,0); sh.scale.set(1.25,0.85,1); g.add(sh);
     });
-    // دراع شمال
-    const armL=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.04,0.62,8),dressM);
-    armL.position.set(-0.27,1.78,0.03); armL.rotation.z=0.16; g.add(armL);
-    // دراع اليمين (بيمد الطبق)
-    const armPivot=new THREE.Group(); armPivot.position.set(0.27,2.00,0); g.add(armPivot);
-    const armR=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.04,0.64,8),dressM);
-    armR.position.y=-0.32; armPivot.add(armR);
-    const hand=new THREE.Mesh(new THREE.SphereGeometry(0.055,8,6),M.skin);
-    hand.position.y=-0.65; armPivot.add(hand);
-    const plate=new THREE.Mesh(new THREE.CylinderGeometry(0.23,0.19,0.02,14),M.white);
-    plate.position.y=-0.69; armPivot.add(plate);
-    // رقبة + راس صغير + شعر
-    const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.05,0.10,8),M.skin);
-    neck.position.y=2.10; g.add(neck);
-    const head=new THREE.Mesh(new THREE.SphereGeometry(0.105,14,12),M.skin);
-    head.position.y=2.22; g.add(head);
-    const hair=new THREE.Mesh(new THREE.SphereGeometry(0.112,12,10),
-      new THREE.MeshLambertMaterial({color:0x1a120e}));
-    hair.position.set(0,2.25,-0.02); g.add(hair);
-    // الطرحة: قماش شفاف من الراس على الضهر
-    const veilTop=new THREE.Mesh(new THREE.ConeGeometry(0.15,0.34,14,1,true),veilM);
-    veilTop.position.set(0,2.24,0); g.add(veilTop);
-    const veilBack=new THREE.Mesh(new THREE.PlaneGeometry(0.72,1.55,3,3),veilM);
-    veilBack.position.set(0,1.42,-0.30); veilBack.rotation.x=0.10; g.add(veilBack);
-    // تاج
-    const crown=new THREE.Mesh(new THREE.TorusGeometry(0.10,0.014,5,12),M.goldLit);
-    crown.position.y=2.32; crown.rotation.x=Math.PI/2; g.add(crown);
-    // بوكيه
-    const bouq=new THREE.Mesh(new THREE.SphereGeometry(0.10,8,6),
-      new THREE.MeshLambertMaterial({color:0xd6b0be}));
-    bouq.position.set(-0.31,1.48,0.14); g.add(bouq);
+    // حزام الوسط
+    const belt=new THREE.Mesh(new THREE.TorusGeometry(0.152,0.016,6,20),M.goldLit);
+    belt.position.y=0.97; belt.rotation.x=Math.PI/2; g.add(belt);
+
+    // ٣. دراع شمال نازل على الجنب
+    const armL=new THREE.Mesh(new THREE.CylinderGeometry(0.036,0.03,0.46,8),dressM);
+    armL.position.set(-0.205,1.15,0.01); armL.rotation.z=0.10; g.add(armL);
+    const handL=new THREE.Mesh(new THREE.SphereGeometry(0.04,8,6),skinM);
+    handL.position.set(-0.225,0.93,0.01); g.add(handL);
+
+    // ٤. دراع اليمين (بيمد الطبق)
+    const armPivot=new THREE.Group(); armPivot.position.set(0.19,1.38,0); g.add(armPivot);
+    const armR=new THREE.Mesh(new THREE.CylinderGeometry(0.036,0.03,0.46,8),dressM);
+    armR.position.y=-0.23; armPivot.add(armR);
+    const hand=new THREE.Mesh(new THREE.SphereGeometry(0.042,8,6),skinM);
+    hand.position.y=-0.47; armPivot.add(hand);
+    const plate=new THREE.Mesh(new THREE.CylinderGeometry(0.21,0.17,0.02,14),M.white);
+    plate.position.y=-0.50; armPivot.add(plate);
+
+    // ٥. رقبة و راس صغيرة
+    const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.042,0.048,0.09,10),skinM);
+    neck.position.y=1.445; g.add(neck);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(0.11,16,12),skinM);
+    head.position.y=1.55; head.scale.set(0.95,1.1,1); g.add(head);
+    const hair=new THREE.Mesh(new THREE.SphereGeometry(0.115,12,10),
+      new THREE.MeshLambertMaterial({color:0x18110d}));
+    hair.position.set(0,1.575,-0.02); hair.scale.set(1,1.02,1.02); g.add(hair);
+
+    // ٦. الطرحة: من فوق الراس على الضهر لحد الوسط
+    const veilTop=new THREE.Mesh(new THREE.ConeGeometry(0.145,0.30,16,1,true),veilM);
+    veilTop.position.set(0,1.60,0); g.add(veilTop);
+    // ٥ شرائح قماش رأسية، بتوسع لتحت
+    for(let i=0;i<5;i++){
+      const w=0.13+i*0.015;
+      const strip=new THREE.Mesh(new THREE.PlaneGeometry(w,0.82),veilM);
+      const ang=(i-2)*0.20;
+      strip.position.set(Math.sin(ang)*0.17,1.19,-0.15-Math.abs(i-2)*0.012);
+      strip.rotation.y=ang; strip.rotation.x=0.06;
+      g.add(strip);
+    }
+
+    // ٧. تاج و بوكيه
+    const crown=new THREE.Mesh(new THREE.TorusGeometry(0.085,0.012,5,14),M.goldLit);
+    crown.position.y=1.655; crown.rotation.x=Math.PI/2; g.add(crown);
+    const bouq=new THREE.Mesh(new THREE.SphereGeometry(0.085,8,6),
+      new THREE.MeshLambertMaterial({color:0xcf98aa}));
+    bouq.position.set(-0.23,1.02,0.10); g.add(bouq);
+
     scene.add(g);
-    colliders.push({type:'circle',x:x,z:z,r:0.55});
+    colliders.push({type:'circle',x:x,z:z,r:0.5});
 
     const b={group:g,armPivot:armPivot,plate:plate,offering:false,t:0,target:0,
       pos:new THREE.Vector3(x,0.45,z),
       setOffering:function(v){ this.target=v?1:0; },
       update:function(dt){
         this.t += (this.target-this.t)*Math.min(1,dt*4);
-        armPivot.rotation.x = -this.t*1.45;
-        armPivot.rotation.z = -this.t*0.35;
-        g.rotation.y = Math.PI + this.t*0.95;
+        armPivot.rotation.x = -this.t*1.55;
+        armPivot.rotation.z = -this.t*0.25;
+        g.rotation.y = Math.PI + this.t*0.85;
         g.position.y = 0.45 + Math.sin(performance.now()*0.0012)*0.006;
       }};
     return b;
@@ -5236,8 +5294,8 @@ window.World = (function(){
   W.setLightLevel=function(v){    // 1 = عادي، 0 = ضلمة
     lights.forEach((L,i)=>{ if(L.userData.base===undefined) L.userData.base=L.intensity;
       L.intensity=L.userData.base*v; });
-    if(W.ambient) W.ambient.intensity=1.05*v+0.06;
-    if(W.hemi) W.hemi.intensity=0.55*v;
+    if(W.ambient) W.ambient.intensity=0.78*v+0.05;
+    if(W.hemi) W.hemi.intensity=0.34*v;
   };
 
   W.flicker=function(on){
@@ -5513,6 +5571,7 @@ window.World = (function(){
       guests.push({x:c.position.x,z:c.position.z,ry:c.rotation.y});
     }
     W.buildGuests(guests);
+    if(W.buildStanding) W.buildStanding([[-2.2,-0.6,0.9,0x232a33],[1.6,1.4,-0.6,0x33262a],[3.4,-2.4,2.4,0x2a2a22]]);
   }
 
   /* ============================================================
@@ -5528,10 +5587,21 @@ window.World = (function(){
     if(n===1){
       S.step='tray';
       chapterCard('الفصل الأول','الشيفت',function(){
-        A.say('mgr_welcome',function(){ setTimeout(function(){ A.say('mgr_name_q'); },400); });
-        setTimeout(function(){ A.say('mgr_name_ok',null); },5200);
-        setTimeout(function(){ A.say('mgr_task1'); setObjective('خد صينية من المطبخ'); },10000);
-        setTimeout(function(){ showSubtitle({who:'',text:'WASD حركة · الماوس نظر · Shift جري · E استخدم · Q اعتذر · Esc وقفة'},6000); },14000);
+        A.say('mgr_welcome',function(){
+          setTimeout(function(){
+            A.say('mgr_name_q',function(){
+              setTimeout(function(){
+                A.say('mgr_name_ok',function(){
+                  setTimeout(function(){
+                    A.say('mgr_task1');
+                    setObjective('خد صينية من المطبخ');
+                  },500);
+                });
+              },500);
+            });
+          },500);
+        });
+        setTimeout(function(){ showSubtitle({who:'',text:'WASD حركة · الماوس نظر · Shift جري · E استخدم · Q اعتذر · Esc وقفة'},6000); },16000);
       });
       A.music.start();
       A.loop('amb_hall',0.30,3);
@@ -5543,6 +5613,7 @@ window.World = (function(){
       chapterCard('الفصل الثاني','الضيوف',function(){
         A.say('mgr_ch2');
         setTimeout(function(){ setObjective('دوّر على الشرايط (٠/٣)'); },3200);
+        setTimeout(function(){ showSubtitle({who:'',text:'واحد في المطبخ، واحد على الكوشة، واحد في غرفة التجهيز.'},5000); },9000);
       });
       A.music.start();
       A.setLight(0.92);
@@ -5679,19 +5750,23 @@ window.World = (function(){
     t.enabled=false;
     if(world['tapeMesh'+n]) world['tapeMesh'+n].visible=false;
     A.sfx('radio_noise',{vol:0.5});
-    A.say('tape'+n);
+    A.say('tape'+n,function(){
+      if(n<4&&S.chapter===2){
+        const c2=Object.keys(S.tapes).filter(function(k){return S.tapes[k]&&k!=='4';}).length;
+        if(c2>=3){
+          setTimeout(function(){
+            fadeOut(1.4,function(){
+              respawnPoint={x:0,z:7.0,yaw:0};
+              P.pos.set(0,0,7.0); P.yaw=0;
+              beginChapter(3,true);
+              fadeIn(1.6);
+            });
+          },1200);
+        }
+      }
+    });
     const count=Object.keys(S.tapes).filter(k=>S.tapes[k]&&k!=='4').length;
     $('tapes-counter').textContent=(S.chapter>=2?'شرايط: '+count+'/3':'');
-    if(n<4&&count>=3&&S.chapter===2){
-      setTimeout(function(){
-        fadeOut(1.4,function(){
-          respawnPoint={x:0,z:7.0,yaw:0};
-          P.pos.set(0,0,7.0); P.yaw=0;
-          beginChapter(3,true);
-          fadeIn(1.6);
-        });
-      },6000);
-    }
     if(n===4){
       setTimeout(function(){
         showSubtitle({who:'',text:'الكاسيت وقف. لازم تقطع الموسيقى.'},3000);
@@ -5809,9 +5884,9 @@ window.World = (function(){
     // بتبص عليها؟ تقف
     const fwd=new THREE.Vector3(0,0,-1).applyAxisAngle(new THREE.Vector3(0,1,0),P.yaw);
     const dot=(dx*fwd.x+dz*fwd.z)/(d||1);
-    const looking=dot>0.55&&d<14;
+    const looking=dot>0.55&&d<14&&d>4.5;
     if(!looking||d>16){
-      const sp=(d>12?1.9:1.35)*dt;
+      const sp=(d>12?2.2:1.65)*dt;
       b.x+=dx/(d||1)*sp;
       b.z+=dz/(d||1)*sp;
       b.y=0.45;
@@ -6064,7 +6139,7 @@ window.World = (function(){
       }
       // همس الضيوف
       whisperTimer-=dt;
-      if(whisperTimer<=0){
+      if(whisperTimer<=0&&!A.isSpeaking()){
         whisperTimer=14+Math.random()*16;
         A.sfx('whispers',{vol:0.30,rate:0.9+Math.random()*0.2});
         const lines=['g1','g2','g3','g4','g5'];
