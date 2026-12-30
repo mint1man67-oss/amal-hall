@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0a0705">
+<title>قاعة الأمل</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="vignette"></div>
+<div id="grain"></div>
+<div id="fade"></div>
+
+<!-- ===== HUD ===== -->
+<div id="hud" class="hidden">
+  <div id="objective"><span class="lbl">المهمة</span><span id="objective-text"></span></div>
+  <div id="crosshair"></div>
+  <div id="prompt" class="hidden"><span id="prompt-key">E</span><span id="prompt-text"></span></div>
+  <div id="subtitle" class="hidden"><div id="sub-who"></div><div id="sub-text"></div></div>
+  <div id="tapes-counter"></div>
+  <div id="touch-ui" class="hidden">
+    <div id="stick"><div id="stick-knob"></div></div>
+    <div id="btn-e" class="tbtn">E</div>
+    <div id="btn-q" class="tbtn">Q</div>
+    <div id="btn-run" class="tbtn">جري</div>
+  </div>
+</div>
+
+<!-- ===== LOADING ===== -->
+<div id="screen-loading" class="screen">
+  <div class="load-box">
+    <div class="load-title">قاعة الأمل</div>
+    <div class="load-bar"><i></i></div>
+    <div class="load-note" id="load-note">بنجهّز القاعة…</div>
+  </div>
+</div>
+
+<!-- ===== TITLE ===== -->
+<div id="screen-title" class="screen hidden">
+  <div class="title-wrap">
+    <div class="title-small">قاعة أفراح</div>
+    <h1 class="title-big">قاعة الأمل</h1>
+    <div class="title-line"></div>
+    <p class="title-tag">الحفلة لسه مكملتش.</p>
+    <button class="btn main-btn" id="btn-start">ابدأ الشيفت</button>
+    <div class="warn-note">تحتوي على وميض ضوء و أصوات مفاجئة. يُفضّل سماعة.</div>
+  </div>
+</div>
+
+<!-- ===== MENU ===== -->
+<div id="screen-menu" class="screen hidden">
+  <div class="panel">
+    <h2>الإعدادات</h2>
+    <label class="row">حساسية الماوس <input type="range" id="set-sens" min="1" max="10" value="5"><b id="set-sens-v">5</b></label>
+    <label class="row">الصوت <input type="range" id="set-vol" min="0" max="10" value="8"><b id="set-vol-v">8</b></label>
+    <label class="row">الجودة
+      <select id="set-quality">
+        <option value="low">خفيفة (أسرع)</option>
+        <option value="mid" selected>متوسطة</option>
+        <option value="high">عالية</option>
+      </select>
+    </label>
+    <label class="row">حساسية اللمس <input type="range" id="set-tsens" min="1" max="10" value="5"><b id="set-tsens-v">5</b></label>
+    <div class="row-btns">
+      <button class="btn" id="btn-back-menu">رجوع</button>
+      <button class="btn" id="btn-restart">من الأول</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== NAME ===== -->
+<div id="screen-name" class="screen hidden">
+  <div class="panel narrow">
+    <h2>اسمك إيه؟</h2>
+    <p class="hint">المدير بيسأل. اكتب الاسم اللي بيتنادى بيه.</p>
+    <input id="name-input" maxlength="14" placeholder="اكتب اسمك" autocomplete="off">
+    <button class="btn main-btn" id="btn-name-ok">تمام</button>
+  </div>
+</div>
+
+<!-- ===== PAUSE ===== -->
+<div id="screen-pause" class="screen hidden">
+  <div class="panel narrow">
+    <h2>وقفة</h2>
+    <p class="hint">الحفلة مستنياك.</p>
+    <button class="btn main-btn" id="btn-resume">كمّل</button>
+    <button class="btn" id="btn-settings">الإعدادات</button>
+    <button class="btn" id="btn-quit">اقفل اللعبة</button>
+  </div>
+</div>
+
+<!-- ===== CHAPTER CARD ===== -->
+<div id="screen-chapter" class="screen hidden card-screen">
+  <div class="chapter-card">
+    <div class="ch-num" id="ch-num">الفصل الأول</div>
+    <div class="ch-title" id="ch-title">الشيفت</div>
+    <div class="ch-line"></div>
+  </div>
+</div>
+
+<!-- ===== DEATH ===== -->
+<div id="screen-death" class="screen hidden">
+  <div class="death-wrap">
+    <div class="death-title" id="death-title">قعدت مكانك.</div>
+    <div class="death-sub" id="death-sub">الحفلة كملت من غيرك.</div>
+    <button class="btn main-btn" id="btn-retry">جرّب تاني</button>
+  </div>
+</div>
+
+<!-- ===== ENDING ===== -->
+<div id="screen-ending" class="screen hidden">
+  <div class="ending-wrap">
+    <div class="ending-kind" id="ending-kind">النهاية</div>
+    <h2 id="ending-title">برّه</h2>
+    <p id="ending-text"></p>
+    <div class="ending-stats" id="ending-stats"></div>
+    <button class="btn main-btn" id="btn-ending-back">رجوع للبداية</button>
+  </div>
+</div>
+
+<!-- ===== CREDITS ===== -->
+<div id="screen-credits" class="screen hidden">
+  <div class="panel">
+    <h2>الاعتمادات</h2>
+    <div class="credits">
+      <p><b>قاعة الأمل</b> — لعبة رعب قصيرة، فصل واحد، نهايتين.</p>
+      <p>تصميم و برمجة: Instinct لنعنع.</p>
+      <p>المحرّك: three.js (رخصة MIT).</p>
+      <p>المؤثرات الصوتية المسجّلة: Mixkit Free License — mixkit.co (أصوات جمهور، صواني، كبايات، أبواب، همس، خطوات، نبض).</p>
+      <p>الأغنية: لحن أصلي مركّب بالكود (مقام حجاز) — مش مسجّل من مكان.</p>
+      <p>الخطوط: Cairo و Amiri (رخصة SIL Open Font License).</p>
+      <p>كل الشخصيات و الأسماء خيالية.</p>
+    </div>
+    <button class="btn main-btn" id="btn-credits-back">رجوع</button>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
