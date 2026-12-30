@@ -4529,6 +4529,7 @@ window.A = (function(){
     onSubtitle(fn){listeners.subtitle=fn;},
     setVolume(v){ volume=v; if(master) master.gain.value=v; },
     get ready(){ return started; },
+    isSpeaking:function(){ return !!voiceSrc; },
     ctx(){ return ctx; }
   };
 })();
@@ -4686,6 +4687,10 @@ window.World = (function(){
     // درجتين سلم قدام الكوشة
     box(3.4,0.15,0.55,M.wood,0,0.075,-5.75);
     box(2.6,0.15,0.55,M.wood,0,0.225,-5.35);
+    // خلفية غامقة ورا العروسة
+    const dark=new THREE.Mesh(new THREE.PlaneGeometry(4.2,3.6),
+      new THREE.MeshLambertMaterial({color:0x140f0c,emissive:0x000000}));
+    dark.position.set(0,1.9,-8.70); scene.add(dark);
     // ستارة خلفية
     const back=new THREE.Mesh(new THREE.PlaneGeometry(13,5.2),M.curtain);
     back.position.set(0,2.6,-8.82); scene.add(back);
@@ -4701,9 +4706,9 @@ window.World = (function(){
       m.position.set(x,y,-8.2); scene.add(m);
     }
     // إضاءة الكوشة من الجناب (مش من فوق)
-    const stL=new THREE.PointLight(0xffe6cc,0.55,9,2); stL.position.set(-5.2,1.6,-7.2); scene.add(stL); lights.push(stL);
-    const stR=new THREE.PointLight(0xffe6cc,0.55,9,2); stR.position.set(5.2,1.6,-7.2); scene.add(stR); lights.push(stR);
-    const stC=new THREE.PointLight(0xffeedd,0.40,6,2); stC.position.set(0,0.6,-6.6); scene.add(stC); lights.push(stC);
+    const stL=new THREE.PointLight(0xdce8ee,0.75,10,2); stL.position.set(-5.2,1.6,-7.2); scene.add(stL); lights.push(stL);
+    const stR=new THREE.PointLight(0xdce8ee,0.75,10,2); stR.position.set(5.2,1.6,-7.2); scene.add(stR); lights.push(stR);
+    const stC=new THREE.PointLight(0xdce8ee,0.30,6,2); stC.position.set(0,0.6,-6.6); scene.add(stC); lights.push(stC);
     // لافتة
     const signT=TEX.sign('قاعة الأمل',{size:64});
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(4.6,1.15),new THREE.MeshBasicMaterial({map:signT}));
@@ -4780,7 +4785,7 @@ window.World = (function(){
         scene.add(cl);
         chandeliers.push(cl);
         if(i<3){
-          const L=new THREE.PointLight(0xffb570,2.0,18,2);
+          const L=new THREE.PointLight(0xffc27a,1.55,17,2);
           L.position.set(p[0],3.6,p[1]); scene.add(L); lights.push(L);
         }
         return;
@@ -4808,7 +4813,7 @@ window.World = (function(){
       chandeliers.push(g);
       // ضوء حقيقي لأول نجفتين بس (أداء)
       if(i<3){
-        const L=new THREE.PointLight(0xffb570,2.0,18,2);
+        const L=new THREE.PointLight(0xffc27a,1.55,17,2);
         L.position.set(p[0],3.6,p[1]); scene.add(L); lights.push(L);
       }
     });
@@ -4974,9 +4979,15 @@ window.World = (function(){
     const djLight=new THREE.PointLight(0x66ff99,1.6,10,2); djLight.position.set(16.5,2.4,5); scene.add(djLight); lights.push(djLight);
 
     /* ---------- إضاءة عامة ---------- */
-    const amb=new THREE.AmbientLight(0x4a3a2c,1.05); scene.add(amb);
+    const amb=new THREE.AmbientLight(0x2f3a40,0.78); scene.add(amb);
     W.ambient=amb;
-    W.hemi=new THREE.HemisphereLight(0x4a3c2e,0x120d08,0.55); scene.add(W.hemi);
+    W.hemi=new THREE.HemisphereLight(0x2c3844,0x0a0c0e,0.34); scene.add(W.hemi);
+
+    // إضاءة أركان باردة خافتة
+    [[-11.5,-7.5],[11.5,-7.5],[-11.5,7.5],[11.5,7.5]].forEach(function(c){
+      const cl=new THREE.PointLight(0x5e8a92,0.7,16,2);
+      cl.position.set(c[0],3.4,c[1]); scene.add(cl); lights.push(cl);
+    });
 
     /* ============================================================
        العناصر القابلة للاستخدام
@@ -5034,6 +5045,44 @@ window.World = (function(){
   function addInteractable(o){ if(o.enabled===undefined) o.enabled=true; interactables.push(o); return o; }
 
   /* ---------- طرابيزة ---------- */
+  /* ---------- شخص واقف (يستخدمه الفصل التاني: الضيف اللي بيمشي وراك) ---------- */
+  function personMesh(color){
+    const g=new THREE.Group();
+    const bodyM=new THREE.MeshLambertMaterial({color:color,emissive:0x0b0b0b});
+    const skinM=new THREE.MeshLambertMaterial({color:0x9a7460,emissive:0x090706});
+    const legG=new THREE.BoxGeometry(0.12,0.78,0.14);
+    for(let s=-1;s<=1;s+=2){
+      const l=new THREE.Mesh(legG,bodyM); l.position.set(s*0.09,0.39,0); g.add(l);
+    }
+    const torso=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.62,0.24),bodyM);
+    torso.position.set(0,1.09,0); g.add(torso);
+    const sh=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.10,0.26),bodyM);
+    sh.position.set(0,1.36,0); g.add(sh);
+    const armG=new THREE.BoxGeometry(0.09,0.60,0.10);
+    for(let s=-1;s<=1;s+=2){
+      const a=new THREE.Mesh(armG,bodyM); a.position.set(s*0.26,1.06,0); g.add(a);
+    }
+    const head=new THREE.Mesh(new THREE.SphereGeometry(0.115,8,7),skinM);
+    head.position.set(0,1.53,0); g.add(head);
+    return g;
+  }
+  // شخص واحد متحرك (بيتحرك من game.js عن طريق position/rotation)
+  W.makePerson=function(color){
+    const p=personMesh(color===undefined?0x232a33:color);
+    scene.add(p); return p;
+  };
+  // ضيوف واقفين: list = [[x,z,ry,color], ...]
+  W.buildStanding=function(list){
+    const out=[];
+    list.forEach(function(it){
+      const p=personMesh(it[3]);
+      p.position.set(it[0],0,it[1]);
+      p.rotation.y=it[2]||0;
+      scene.add(p); out.push(p);
+    });
+    return out;
+  };
+
   function makeTable(x,z,r,mat,withNumber){
     const top=new THREE.Mesh(new THREE.CylinderGeometry(r,r*0.96,0.09,16),M.cloth);
     top.position.set(x,0.75,z); scene.add(top);
@@ -5114,11 +5163,11 @@ window.World = (function(){
     const g=new THREE.Group();
     g.position.set(x,0.45,z);
     g.rotation.y=Math.PI;               // ضهرها للقاعة
-    const IVORY=0xa79e8d;
-    const dressM=new THREE.MeshLambertMaterial({color:IVORY,emissive:0x050505,side:THREE.DoubleSide});
-    const dressM2=new THREE.MeshLambertMaterial({color:0x968d7d,emissive:0x040404,side:THREE.DoubleSide});
+    const IVORY=0xd8d2c6;
+    const dressM=new THREE.MeshLambertMaterial({color:IVORY,emissive:0x0b0b0a,side:THREE.DoubleSide});
+    const dressM2=new THREE.MeshLambertMaterial({color:0xc0bab0,emissive:0x090909,side:THREE.DoubleSide});
     const skinM=new THREE.MeshLambertMaterial({color:0x9a7a62,emissive:0x0a0806});
-    const veilM=new THREE.MeshLambertMaterial({color:0xe6e0d4,transparent:true,opacity:0.40,
+    const veilM=new THREE.MeshLambertMaterial({color:0xe6e0d4,transparent:true,opacity:0.34,
       side:THREE.DoubleSide,depthWrite:false});
 
     // ١. التنّورة: من الوسط (٠.٩٥) للأرض، قطر ٠.٩ عند الأرض
@@ -5171,8 +5220,15 @@ window.World = (function(){
     // ٦. الطرحة: من فوق الراس على الضهر لحد الوسط
     const veilTop=new THREE.Mesh(new THREE.ConeGeometry(0.145,0.30,16,1,true),veilM);
     veilTop.position.set(0,1.60,0); g.add(veilTop);
-    const veilBack=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.78,4,4),veilM);
-    veilBack.position.set(0,1.20,-0.155); veilBack.rotation.x=0.07; g.add(veilBack);
+    // ٥ شرائح قماش رأسية، بتوسع لتحت
+    for(let i=0;i<7;i++){
+      const w=0.075+i*0.006;
+      const strip=new THREE.Mesh(new THREE.PlaneGeometry(w,0.84),veilM);
+      const ang=(i-3)*0.15;
+      strip.position.set(Math.sin(ang)*0.19,1.18,-0.15-Math.abs(i-3)*0.008);
+      strip.rotation.y=ang; strip.rotation.x=0.05;
+      g.add(strip);
+    }
 
     // ٧. تاج و بوكيه
     const crown=new THREE.Mesh(new THREE.TorusGeometry(0.085,0.012,5,14),M.goldLit);
@@ -5276,8 +5332,8 @@ window.World = (function(){
   W.setLightLevel=function(v){    // 1 = عادي، 0 = ضلمة
     lights.forEach((L,i)=>{ if(L.userData.base===undefined) L.userData.base=L.intensity;
       L.intensity=L.userData.base*v; });
-    if(W.ambient) W.ambient.intensity=1.05*v+0.06;
-    if(W.hemi) W.hemi.intensity=0.55*v;
+    if(W.ambient) W.ambient.intensity=0.78*v+0.05;
+    if(W.hemi) W.hemi.intensity=0.34*v;
   };
 
   W.flicker=function(on){
@@ -5338,7 +5394,7 @@ window.World = (function(){
   /* ---------- مؤقتات ---------- */
   let offerTimer=0, whisperTimer=8, clockT=0, flickerT=0;
   let offerActive=false, offerCooldown=0;
-  let chaseOn=false, chaseBride=null;
+  let chaseOn=false, chaseBride=null, follower=null, followerOn=false;
   let lookBackCheck=false, lookBackArmed=false;
   let pendingTimeouts=[];
 
@@ -5553,6 +5609,7 @@ window.World = (function(){
       guests.push({x:c.position.x,z:c.position.z,ry:c.rotation.y});
     }
     W.buildGuests(guests);
+    if(W.buildStanding) W.buildStanding([[-2.2,-0.6,0.9,0x232a33],[1.6,1.4,-0.6,0x33262a],[3.4,-2.4,2.4,0x2a2a22]]);
   }
 
   /* ============================================================
@@ -5568,10 +5625,15 @@ window.World = (function(){
     if(n===1){
       S.step='tray';
       chapterCard('الفصل الأول','الشيفت',function(){
-        A.say('mgr_welcome',function(){ setTimeout(function(){ A.say('mgr_name_q'); },400); });
-        setTimeout(function(){ A.say('mgr_name_ok',null); },5200);
-        setTimeout(function(){ A.say('mgr_task1'); setObjective('خد صينية من المطبخ'); },10000);
-        setTimeout(function(){ showSubtitle({who:'',text:'WASD حركة · الماوس نظر · Shift جري · E استخدم · Q اعتذر · Esc وقفة'},6000); },14000);
+        setObjective('خد صينية من المطبخ');
+        A.say('mgr_welcome',function(){
+          setTimeout(function(){
+            A.say('mgr_name_q',function(){
+              setTimeout(function(){ A.say('mgr_task1'); },400);
+            });
+          },400);
+        });
+        setTimeout(function(){ showSubtitle({who:'',text:'WASD حركة · الماوس نظر · Shift جري · E استخدم · Q اعتذر · Esc وقفة'},6000); },16000);
       });
       A.music.start();
       A.loop('amb_hall',0.30,3);
@@ -5580,9 +5642,15 @@ window.World = (function(){
 
     if(n===2){
       S.step='tapes';
+      if(!follower&&world&&world.makePerson){
+        follower=world.makePerson(0x1e2228);
+        follower.position.set(-3.0,0,1.0);
+        followerOn=true;
+      }
       chapterCard('الفصل الثاني','الضيوف',function(){
         A.say('mgr_ch2');
         setTimeout(function(){ setObjective('دوّر على الشرايط (٠/٣)'); },3200);
+        setTimeout(function(){ showSubtitle({who:'',text:'واحد في المطبخ، واحد على الكوشة، واحد في غرفة التجهيز.'},5000); },9000);
       });
       A.music.start();
       A.setLight(0.92);
@@ -5676,6 +5744,7 @@ window.World = (function(){
     if(t.kind==='tray'){
       S.hasTray=true; t.enabled=false;
       A.sfx('plate_stack',{vol:0.5});
+      if(S.chapter===1) A.say('mgr_name_ok');
       setObjective('وزّع ٣ طرابيز ('+S.served+'/3)');
       showSubtitle({who:'',text:'شلت الصينية. لف على الطرابيز.'},2600);
     }
@@ -5719,19 +5788,23 @@ window.World = (function(){
     t.enabled=false;
     if(world['tapeMesh'+n]) world['tapeMesh'+n].visible=false;
     A.sfx('radio_noise',{vol:0.5});
-    A.say('tape'+n);
+    A.say('tape'+n,function(){
+      if(n<4&&S.chapter===2){
+        const c2=Object.keys(S.tapes).filter(function(k){return S.tapes[k]&&k!=='4';}).length;
+        if(c2>=3){
+          setTimeout(function(){
+            fadeOut(1.4,function(){
+              respawnPoint={x:0,z:7.0,yaw:0};
+              P.pos.set(0,0,7.0); P.yaw=0;
+              beginChapter(3,true);
+              fadeIn(1.6);
+            });
+          },1200);
+        }
+      }
+    });
     const count=Object.keys(S.tapes).filter(k=>S.tapes[k]&&k!=='4').length;
     $('tapes-counter').textContent=(S.chapter>=2?'شرايط: '+count+'/3':'');
-    if(n<4&&count>=3&&S.chapter===2){
-      setTimeout(function(){
-        fadeOut(1.4,function(){
-          respawnPoint={x:0,z:7.0,yaw:0};
-          P.pos.set(0,0,7.0); P.yaw=0;
-          beginChapter(3,true);
-          fadeIn(1.6);
-        });
-      },6000);
-    }
     if(n===4){
       setTimeout(function(){
         showSubtitle({who:'',text:'الكاسيت وقف. لازم تقطع الموسيقى.'},3000);
@@ -5849,9 +5922,9 @@ window.World = (function(){
     // بتبص عليها؟ تقف
     const fwd=new THREE.Vector3(0,0,-1).applyAxisAngle(new THREE.Vector3(0,1,0),P.yaw);
     const dot=(dx*fwd.x+dz*fwd.z)/(d||1);
-    const looking=dot>0.55&&d<14;
+    const looking=dot>0.55&&d<14&&d>4.5;
     if(!looking||d>16){
-      const sp=(d>12?1.9:1.35)*dt;
+      const sp=(d>12?2.2:1.65)*dt;
       b.x+=dx/(d||1)*sp;
       b.z+=dz/(d||1)*sp;
       b.y=0.45;
@@ -6104,11 +6177,25 @@ window.World = (function(){
       }
       // همس الضيوف
       whisperTimer-=dt;
-      if(whisperTimer<=0){
-        whisperTimer=14+Math.random()*16;
+      if(whisperTimer<=0&&!A.isSpeaking()){
+        whisperTimer=8+Math.random()*6;
         A.sfx('whispers',{vol:0.30,rate:0.9+Math.random()*0.2});
         const lines=['g1','g2','g3','g4','g5'];
         showSubtitle({who:'ضيف',text:window.DIALOG[lines[Math.floor(Math.random()*5)]].text},2600);
+      }
+      // التابع في الفصل ٢
+      if(followerOn&&follower&&S.chapter===2){
+        const dx=P.pos.x-follower.position.x, dz=P.pos.z-follower.position.z;
+        const d=Math.hypot(dx,dz);
+        const fwd=new THREE.Vector3(0,0,-1).applyAxisAngle(new THREE.Vector3(0,1,0),P.yaw);
+        const dot=(dx*fwd.x+dz*fwd.z)/(d||1);
+        const watched=(dot>0.45&&d<13);
+        if(!watched&&d>3.2){
+          const sp=Math.min(1.15,0.55+0.5*Math.min(1,(20-d)/20))*dt;
+          follower.position.x+=dx/d*sp; follower.position.z+=dz/d*sp;
+          follower.position.y=Math.abs(Math.sin(performance.now()*0.006))*0.02;
+          follower.rotation.y=Math.atan2(dx,dz);
+        }
       }
       // رجوع الصينية للمطبخ = الفصل التاني
       if(S.chapter===1&&S.step==='toKitchen'&&P.pos.x<-13.4&&P.pos.z<5.6&&P.pos.z>-9){
